@@ -1,0 +1,16 @@
+! ISP-R (Cisco 2911 + HWIC-2T) - simulated internet provider
+! Note: the serial interface name depends on the slot the HWIC-2T was placed in.
+enable
+configure terminal
+hostname ISP-R
+no ip domain-lookup
+interface s0/0/0
+ ip address 203.0.113.1 255.255.255.252
+ clock rate 64000
+ no shutdown
+interface g0/0
+ ip address 8.8.8.1 255.255.255.0
+ no shutdown
+end
+write memory
+! The ISP has no routes to 10.10.0.0/16 - it only ever sees the public IP 203.0.113.2 (NAT).

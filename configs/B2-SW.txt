@@ -1,0 +1,20 @@
+! B2-SW (Cisco 2960) - configuration commands applied
+enable
+configure terminal
+hostname B2-SW
+vlan 10
+ name STAFF
+vlan 30
+ name GUEST
+exit
+interface range fa0/1-10
+ switchport mode access
+ switchport access vlan 10
+interface range fa0/11-20
+ switchport mode access
+ switchport access vlan 30
+interface g0/1
+ description Trunk to B2-R
+ switchport mode trunk
+end
+write memory

@@ -1,0 +1,38 @@
+! B2-R (Cisco 2911) - configuration commands applied
+enable
+configure terminal
+hostname B2-R
+no ip domain-lookup
+interface g0/1
+ description Link to HQ-R
+ ip address 10.10.1.182 255.255.255.252
+ no shutdown
+interface g0/0
+ no shutdown
+interface g0/0.10
+ encapsulation dot1Q 10
+ ip address 10.10.1.1 255.255.255.192
+interface g0/0.30
+ encapsulation dot1Q 30
+ ip address 10.10.1.129 255.255.255.224
+exit
+ip dhcp excluded-address 10.10.1.1 10.10.1.10
+ip dhcp excluded-address 10.10.1.129 10.10.1.138
+ip dhcp pool B2-STAFF
+ network 10.10.1.0 255.255.255.192
+ default-router 10.10.1.1
+ dns-server 10.10.1.162
+ip dhcp pool B2-GUEST
+ network 10.10.1.128 255.255.255.224
+ default-router 10.10.1.129
+ dns-server 10.10.1.162
+exit
+router ospf 1
+ router-id 3.3.3.3
+ network 10.10.1.0 0.0.0.63 area 0
+ network 10.10.1.128 0.0.0.31 area 0
+ network 10.10.1.180 0.0.0.3 area 0
+ passive-interface g0/0.10
+ passive-interface g0/0.30
+end
+write memory

@@ -1,0 +1,106 @@
+! HQ-R (Cisco 2911 + HWIC-2T) - configuration commands applied
+enable
+configure terminal
+hostname HQ-R
+no ip domain-lookup
+! --- Router-on-a-stick: one subinterface per VLAN ---
+interface g0/0
+ no shutdown
+interface g0/0.10
+ encapsulation dot1Q 10
+ ip address 10.10.0.1 255.255.255.128
+ ip nat inside
+interface g0/0.20
+ encapsulation dot1Q 20
+ ip address 10.10.0.129 255.255.255.192
+ ip nat inside
+ ip access-group BLOCK-GUEST-TO-IT out
+interface g0/0.30
+ encapsulation dot1Q 30
+ ip address 10.10.1.65 255.255.255.224
+ ip nat inside
+interface g0/0.40
+ encapsulation dot1Q 40
+ ip address 10.10.1.161 255.255.255.240
+ ip nat inside
+! --- WAN links to branches ---
+interface g0/1
+ description Link to B1-R
+ ip address 10.10.1.177 255.255.255.252
+ ip nat inside
+ no shutdown
+interface g0/2
+ description Link to B2-R
+ ip address 10.10.1.181 255.255.255.252
+ ip nat inside
+ no shutdown
+! --- Link to ISP ---
+interface s0/3/0
+ description Link to ISP
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+exit
+! --- DHCP for HQ VLANs ---
+ip dhcp excluded-address 10.10.0.1 10.10.0.10
+ip dhcp excluded-address 10.10.0.129 10.10.0.138
+ip dhcp excluded-address 10.10.1.65 10.10.1.74
+ip dhcp pool HQ-STAFF
+ network 10.10.0.0 255.255.255.128
+ default-router 10.10.0.1
+ dns-server 10.10.1.162
+ip dhcp pool HQ-IT
+ network 10.10.0.128 255.255.255.192
+ default-router 10.10.0.129
+ dns-server 10.10.1.162
+ip dhcp pool HQ-GUEST
+ network 10.10.1.64 255.255.255.224
+ default-router 10.10.1.65
+ dns-server 10.10.1.162
+exit
+! --- OSPF ---
+router ospf 1
+ router-id 1.1.1.1
+ network 10.10.0.0 0.0.0.127 area 0
+ network 10.10.0.128 0.0.0.63 area 0
+ network 10.10.1.64 0.0.0.31 area 0
+ network 10.10.1.160 0.0.0.15 area 0
+ network 10.10.1.176 0.0.0.3 area 0
+ network 10.10.1.180 0.0.0.3 area 0
+ passive-interface g0/0.10
+ passive-interface g0/0.20
+ passive-interface g0/0.30
+ passive-interface g0/0.40
+ default-information originate
+exit
+! --- NAT/PAT + default route ---
+access-list 1 permit 10.10.0.0 0.0.1.255
+ip nat inside source list 1 interface s0/3/0 overload
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+! --- ACL: Guest VLANs cannot reach the IT VLAN ---
+ip access-list standard BLOCK-GUEST-TO-IT
+ remark Guest VLANs must not reach the IT VLAN
+ deny 10.10.1.64 0.0.0.31
+ deny 10.10.1.96 0.0.0.31
+ deny 10.10.1.128 0.0.0.31
+ permit any
+exit
+! --- SSH-only management from the IT VLAN ---
+! (lab-only credentials)
+ip domain-name company.local
+username admin secret Admin@123
+enable secret Cisco@123
+crypto key generate rsa
+! modulus: 1024
+ip ssh version 2
+ip access-list standard SSH-FROM-IT
+ permit 10.10.0.128 0.0.0.63
+exit
+line vty 0 4
+ login local
+ transport input ssh
+ access-class SSH-FROM-IT in
+exit
+service password-encryption
+end
+write memory

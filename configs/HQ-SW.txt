@@ -1,0 +1,41 @@
+! HQ-SW (Cisco 2960) - configuration commands applied
+enable
+configure terminal
+hostname HQ-SW
+vlan 10
+ name STAFF
+vlan 20
+ name IT
+vlan 30
+ name GUEST
+vlan 40
+ name SERVERS
+exit
+interface range fa0/1-5
+ switchport mode access
+ switchport access vlan 10
+interface range fa0/6-10
+ switchport mode access
+ switchport access vlan 20
+interface range fa0/11-15
+ switchport mode access
+ switchport access vlan 30
+interface fa0/20
+ switchport mode access
+ switchport access vlan 40
+interface g0/1
+ description Trunk to HQ-R
+ switchport mode trunk
+exit
+! --- Port security on access ports ---
+interface range fa0/1-15, fa0/20
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+exit
+! --- Shut unused ports ---
+interface range fa0/16-19, fa0/21-24, g0/2
+ shutdown
+end
+write memory
